@@ -73,6 +73,31 @@
     .case-number { color: var(--accent); font-size: 13px; font-weight: bold; }
     .result .algorithm { font-size: clamp(23px, 6vw, 30px); padding: 17px 10px; }
     .hint { color: var(--muted); font-size: 13px; line-height: 1.8; margin: 12px 0 0; }
+    .move-visuals { margin-top: 20px; }
+    .move-visuals[hidden] { display: none; }
+    .move-visuals-title { color: var(--muted); font-size: 14px; margin: 0 0 12px; font-weight: bold; }
+    .move-visuals-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(112px, 1fr));
+      gap: 10px;
+    }
+    .move-card {
+      min-width: 0; padding: 10px 8px; border-radius: 13px;
+      border: 1px solid var(--border); background: rgba(0,0,0,.18);
+      text-align: center; animation: moveIn .22s ease both;
+    }
+    .move-card-label {
+      direction: ltr; color: var(--accent);
+      font: 800 20px ui-monospace, SFMono-Regular, Consolas, monospace;
+      margin-bottom: 4px;
+    }
+    .move-card svg { display: block; width: 100%; max-width: 138px; height: auto; margin: 0 auto; }
+    .move-card-caption { color: var(--muted); font-size: 10px; line-height: 1.5; margin-top: 3px; }
+    @keyframes moveIn {
+      from { opacity: 0; transform: translateY(5px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
     .copy {
       width:100%; border:0; border-radius:11px; padding:12px; margin-top:12px;
       color:#071d20; background:var(--accent); font-size:14px; font-weight:bold; cursor:pointer;
@@ -144,6 +169,10 @@
         <span class="case-number" id="caseNumber">الحالة 1 من 9</span>
       </div>
       <div id="algorithm" class="algorithm">R U R'</div>
+      <section class="move-visuals" id="moveVisuals" aria-live="polite" hidden>
+        <h3 class="move-visuals-title">صور توضيحية للحركات</h3>
+        <div class="move-visuals-grid" id="moveVisualsGrid"></div>
+      </section>
       <p class="hint" id="explanation">الأبيض على اليمين + الـ Edge على اليمين + اللونان متعاكسان.</p>
       <button class="copy" id="copyButton" type="button">نسخ الـ Algorithm</button>
     </section>
@@ -192,6 +221,54 @@
     const explanationEl = document.getElementById('explanation');
     const caseNumberEl = document.getElementById('caseNumber');
     const copyButton = document.getElementById('copyButton');
+    const moveVisuals = document.getElementById('moveVisuals');
+    const moveVisualsGrid = document.getElementById('moveVisualsGrid');
+
+    // اتجاهات الأسهم مطابقة للرسومات المرجعية المرسومة:
+    // R لأسفل، R' لأعلى، U لليسار، U' لليمين، L لأعلى، L' لأسفل.
+    const moveInfo = {
+      "R":  { path: "M151 28 C174 45 174 105 151 122", x: 151, y: 122, angle: 180, caption: "الوجه الأيمن لأسفل" },
+      "R'": { path: "M151 122 C174 105 174 45 151 28", x: 151, y: 28, angle: 0, caption: "الوجه الأيمن لأعلى" },
+      "U":  { path: "M151 25 C125 5 55 5 29 25", x: 29, y: 25, angle: 270, caption: "الوجه العلوي لليسار" },
+      "U'": { path: "M29 25 C55 5 125 5 151 25", x: 151, y: 25, angle: 90, caption: "الوجه العلوي لليمين" },
+      "L":  { path: "M29 122 C6 105 6 45 29 28", x: 29, y: 28, angle: 0, caption: "الوجه الأيسر لأعلى" },
+      "L'": { path: "M29 28 C6 45 6 105 29 122", x: 29, y: 122, angle: 180, caption: "الوجه الأيسر لأسفل" }
+    };
+
+    function moveDiagram(move, index) {
+      const info = moveInfo[move];
+      if (!info) return "";
+      const markerId = "move-arrow-" + index;
+      return `
+        <article class="move-card">
+          <div class="move-card-label">${move}</div>
+          <svg viewBox="0 0 180 150" role="img" aria-label="اتجاه حركة ${move}">
+            <defs>
+              <marker id="${markerId}" markerWidth="8" markerHeight="8"
+                refX="4" refY="4" orient="auto">
+                <path d="M0 -5 L5 4 L-5 4 Z" fill="#58d6c5"
+                  transform="rotate(${info.angle})"/>
+              </marker>
+            </defs>
+            <rect x="30" y="30" width="120" height="120" rx="3"
+              fill="#18263a" stroke="#aab7cc" stroke-width="2"/>
+            <path d="M70 30 V150 M110 30 V150 M30 70 H150 M30 110 H150"
+              stroke="#aab7cc" stroke-width="1.5" opacity=".9"/>
+            <path d="${info.path}" fill="none" stroke="#58d6c5"
+              stroke-width="3.5" stroke-linecap="round"
+              marker-end="url(#${markerId})"/>
+          </svg>
+          <div class="move-card-caption">${info.caption}</div>
+        </article>`;
+    }
+
+    function renderMoveVisuals(algorithm) {
+      // Show each R/U/L turn in the algorithm, in its original order.
+      // F moves are intentionally omitted because this section is for R, U and L.
+      const moves = algorithm.match(/[RUL](?:')?/g) || [];
+      moveVisualsGrid.innerHTML = moves.map((move, index) => moveDiagram(move, index)).join("");
+      moveVisuals.hidden = moves.length === 0;
+    }
 
     function selected(name) {
       return document.querySelector(`input[name="${name}"]:checked`).value;
@@ -206,6 +283,7 @@
         document.getElementById('resultTitle').textContent = 'الحالة 9';
         caseNumberEl.textContent = 'الحالة 9 من 9';
         algorithmEl.textContent = '—';
+        renderMoveVisuals('');
         algorithmEl.style.color = '#f5e7a2';
         explanationEl.className = 'hint white-top';
         explanationEl.textContent = 'روح لمكان صاحب الأبيض، والباقي أنت فاهمه 😉';
@@ -220,6 +298,7 @@
       document.getElementById('resultTitle').textContent = 'الخوارزمية المناسبة';
       caseNumberEl.textContent = `الحالة ${result.number} من 9`;
       algorithmEl.textContent = result.alg;
+      renderMoveVisuals(result.alg);
       algorithmEl.style.color = 'var(--accent)';
       explanationEl.className = 'hint';
       explanationEl.textContent = result.description;
