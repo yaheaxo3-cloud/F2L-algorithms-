@@ -1,0 +1,19 @@
+{
+  "id": "./",
+  "name": "F2L Algorithm Finder",
+  "short_name": "F2L Finder",
+  "description": "اختار حالة F2L واعرف الخوارزمية المناسبة فورًا.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0c1220",
+  "theme_color": "#07131b",
+  "icons": [
+    {
+      "src": "f2l-app-icon.jpg",
+      "sizes": "1024x1024",
+      "type": "image/jpeg",
+      "purpose": "any"
+    }
+  ]
+}

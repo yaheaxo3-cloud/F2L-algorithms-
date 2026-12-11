@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#07131b">
+  <meta name="application-name" content="F2L Algorithm Finder">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="F2L Finder">
+  <link rel="icon" type="image/jpeg" href="f2l-app-icon.jpg">
+  <link rel="apple-touch-icon" href="f2l-app-icon.jpg">
+  <link rel="manifest" href="manifest.webmanifest">
+  <title>F2L Algorithm Selector</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0c1220;
+      --panel: #151f32;
+      --panel-2: #1c2940;
+      --text: #f4f7ff;
+      --muted: #aab7cc;
+      --accent: #58d6c5;
+      --accent-2: #9a8cff;
+      --border: rgba(255,255,255,.10);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; padding: 24px 14px 40px;
+      background: radial-gradient(circle at 50% 0%, #1d3150 0, var(--bg) 48%);
+      color: var(--text); font-family: Tahoma, Arial, sans-serif;
+    }
+    .app { width: min(760px, 100%); margin: auto; }
+    header { text-align: center; margin: 8px 0 24px; }
+    h1 { margin: 0 0 8px; font-size: clamp(27px, 6vw, 38px); letter-spacing: .5px; }
+    .subtitle { color: var(--muted); font-size: 14px; }
+    .section-title { font-size: 17px; margin: 22px 0 12px; }
+    .fixed-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 12px; }
+    .card, .selector, .result {
+      background: linear-gradient(145deg, rgba(28,41,64,.97), rgba(19,29,46,.97));
+      border: 1px solid var(--border); border-radius: 17px;
+      box-shadow: 0 12px 28px rgba(0,0,0,.18);
+    }
+    .card { padding: 16px; }
+    .tag { display: inline-block; color: #08231f; background: var(--accent); font-size: 11px; font-weight: bold; padding: 5px 9px; border-radius: 20px; margin-bottom: 10px; }
+    .card p { color: #d9e2f1; line-height: 1.8; margin: 0 0 12px; font-size: 14px; }
+    .algorithm {
+      direction: ltr; text-align: center; font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: clamp(17px, 4vw, 21px); font-weight: 800; letter-spacing: 1px;
+      color: var(--accent); background: rgba(0,0,0,.22); border-radius: 10px; padding: 11px 8px;
+      overflow-wrap: anywhere;
+    }
+    .selector { padding: 18px; margin-top: 12px; }
+    .field { margin-bottom: 20px; }
+    .field:last-child { margin-bottom: 0; }
+    .field-title { display: block; font-weight: bold; margin-bottom: 10px; font-size: 15px; }
+    .options { display: flex; flex-wrap: wrap; gap: 8px; }
+    .option { position: relative; }
+    .option input { position: absolute; opacity: 0; pointer-events: none; }
+    .option label {
+      display: inline-flex; align-items: center; justify-content: center; min-width: 94px;
+      padding: 11px 15px; border-radius: 11px; border: 1px solid var(--border);
+      background: rgba(255,255,255,.035); color: var(--muted); cursor: pointer;
+      transition: .18s ease; user-select: none;
+    }
+    .option input:checked + label {
+      color: #071d20; background: var(--accent); border-color: var(--accent);
+      font-weight: bold; box-shadow: 0 5px 18px rgba(88,214,197,.18);
+    }
+    .option input:focus-visible + label { outline: 3px solid var(--accent-2); outline-offset: 3px; }
+    .result { margin-top: 16px; padding: 20px; border-color: rgba(88,214,197,.35); }
+    .result-head { display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom: 12px; }
+    .result h2 { margin:0; font-size:18px; }
+    .case-number { color: var(--accent); font-size: 13px; font-weight: bold; }
+    .result .algorithm { font-size: clamp(23px, 6vw, 30px); padding: 17px 10px; }
+    .hint { color: var(--muted); font-size: 13px; line-height: 1.8; margin: 12px 0 0; }
+    .copy {
+      width:100%; border:0; border-radius:11px; padding:12px; margin-top:12px;
+      color:#071d20; background:var(--accent); font-size:14px; font-weight:bold; cursor:pointer;
+    }
+    .copy:active { transform: scale(.99); }
+    .white-top {
+      color: #f5e7a2; background: rgba(245,231,162,.08); border: 1px solid rgba(245,231,162,.25);
+      padding: 15px; border-radius: 12px; line-height: 1.9;
+    }
+    .footer { text-align:center; color:var(--muted); font-size:12px; margin-top:22px; }
+    @media (max-width: 560px) {
+      .fixed-grid { grid-template-columns: 1fr; }
+      body { padding-inline: 12px; }
+      .option { flex: 1 1 calc(50% - 8px); }
+      .option label { width:100%; min-width:0; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header>
+      <h1>F2L</h1>
+      <div class="subtitle">اختار وضع القطعتين، والـ Algorithm هيظهر فورًا</div>
+    </header>
+
+    <h2 class="section-title">معلومات أساسية ثابتة</h2>
+    <section class="fixed-grid" aria-label="المعلومات الأساسية">
+      <article class="card">
+        <span class="tag">حالة محفوظة 1</span>
+        <p>لو اللونين الأبيض كانوا تحت، خلي قطعة الأبيض فوقيها واستخدم خوارزمية الفك:</p>
+        <div class="algorithm">R U U R' U'</div>
+      </article>
+      <article class="card">
+        <span class="tag">حالة محفوظة 2</span>
+        <p>لو القطعتين لازقين في بعض قبل الحل، استخدم خوارزمية الفك:</p>
+        <div class="algorithm">R U U R' U'</div>
+      </article>
+    </section>
+
+    <h2 class="section-title">اختيار حالة F2L</h2>
+    <section class="selector">
+      <div class="field">
+        <span class="field-title">1) اللونان على الوش الأصفر</span>
+        <div class="options">
+          <span class="option"><input type="radio" name="colors" id="opposite" value="opposite" checked><label for="opposite">متعاكسين</label></span>
+          <span class="option"><input type="radio" name="colors" id="same" value="same"><label for="same">متشابهين</label></span>
+        </div>
+      </div>
+      <div class="field">
+        <span class="field-title">2) مكان الـ Edge (صاحب الـ Corner)</span>
+        <div class="options">
+          <span class="option"><input type="radio" name="edge" id="edgeRight" value="right" checked><label for="edgeRight">يمين</label></span>
+          <span class="option"><input type="radio" name="edge" id="edgeLeft" value="left"><label for="edgeLeft">شمال</label></span>
+        </div>
+      </div>
+      <div class="field">
+        <span class="field-title">3) مكان اللون الأبيض في الـ Corner</span>
+        <div class="options">
+          <span class="option"><input type="radio" name="white" id="whiteRight" value="right" checked><label for="whiteRight">يمين</label></span>
+          <span class="option"><input type="radio" name="white" id="whiteLeft" value="left"><label for="whiteLeft">شمال</label></span>
+          <span class="option"><input type="radio" name="white" id="whiteTop" value="top"><label for="whiteTop">فوق</label></span>
+        </div>
+      </div>
+    </section>
+
+    <section class="result" aria-live="polite">
+      <div class="result-head">
+        <h2 id="resultTitle">الخوارزمية المناسبة</h2>
+        <span class="case-number" id="caseNumber">الحالة 1 من 9</span>
+      </div>
+      <div id="algorithm" class="algorithm">R U R'</div>
+      <p class="hint" id="explanation">الأبيض على اليمين + الـ Edge على اليمين + اللونان متعاكسان.</p>
+      <button class="copy" id="copyButton" type="button">نسخ الـ Algorithm</button>
+    </section>
+
+    <div class="footer">F2L Algorithm Selector · حسب الحالات والخوارزميات اللي كتبتها</div>
+  </main>
+
+  <script>
+    const algorithms = {
+      "opposite-right-right": {
+        number: 1, alg: "R U R'",
+        description: "الأبيض على اليمين + الـ Edge على اليمين + اللونان متعاكسان."
+      },
+      "opposite-left-right": {
+        number: 2, alg: "U F' U F U' R U R'",
+        description: "الأبيض على اليمين + الـ Edge على الشمال + اللونان متعاكسان."
+      },
+      "opposite-left-left": {
+        number: 3, alg: "F' U' F",
+        description: "الأبيض على الشمال + الـ Edge على الشمال + اللونان متعاكسان."
+      },
+      "opposite-right-left": {
+        number: 4, alg: "U' R U' R' U F' U' F",
+        description: "الأبيض على الشمال + الـ Edge على اليمين + اللونان متعاكسان."
+      },
+      "same-right-right": {
+        number: 5, alg: "U F' U U F U'",
+        description: "الأبيض على اليمين + الـ Edge على اليمين + اللونان متشابهين."
+      },
+      "same-left-right": {
+        number: 6, alg: "U F' U' F",
+        description: "الأبيض على اليمين + الـ Edge على الشمال + اللونان متشابهين."
+      },
+      "same-left-left": {
+        number: 7, alg: "U' R U U R' U",
+        description: "الأبيض على الشمال + الـ Edge على الشمال + اللونان متشابهين."
+      },
+      "same-right-left": {
+        number: 8, alg: "U' R U R' U",
+        description: "الأبيض على الشمال + الـ Edge على اليمين + اللونان متشابهين."
+      }
+    };
+
+    const inputs = document.querySelectorAll('input[type="radio"]');
+    const algorithmEl = document.getElementById('algorithm');
+    const explanationEl = document.getElementById('explanation');
+    const caseNumberEl = document.getElementById('caseNumber');
+    const copyButton = document.getElementById('copyButton');
+
+    function selected(name) {
+      return document.querySelector(`input[name="${name}"]:checked`).value;
+    }
+
+    function update() {
+      const colors = selected('colors');
+      const edge = selected('edge');
+      const white = selected('white');
+
+      if (white === 'top') {
+        document.getElementById('resultTitle').textContent = 'الحالة 9';
+        caseNumberEl.textContent = 'الحالة 9 من 9';
+        algorithmEl.textContent = '—';
+        algorithmEl.style.color = '#f5e7a2';
+        explanationEl.className = 'hint white-top';
+        explanationEl.textContent = 'روح لمكان صاحب الأبيض، والباقي أنت فاهمه 😉';
+        copyButton.textContent = 'لا توجد خوارزمية مكتوبة للحالة دي';
+        copyButton.disabled = true;
+        copyButton.style.opacity = '.55';
+        return;
+      }
+
+      const key = `${colors}-${edge}-${white}`;
+      const result = algorithms[key];
+      document.getElementById('resultTitle').textContent = 'الخوارزمية المناسبة';
+      caseNumberEl.textContent = `الحالة ${result.number} من 9`;
+      algorithmEl.textContent = result.alg;
+      algorithmEl.style.color = 'var(--accent)';
+      explanationEl.className = 'hint';
+      explanationEl.textContent = result.description;
+      copyButton.textContent = 'نسخ الـ Algorithm';
+      copyButton.disabled = false;
+      copyButton.style.opacity = '1';
+    }
+
+    inputs.forEach(input => input.addEventListener('change', update));
+    copyButton.addEventListener('click', async () => {
+      const text = algorithmEl.textContent;
+      try {
+        await navigator.clipboard.writeText(text);
+        copyButton.textContent = 'تم النسخ ✓';
+      } catch {
+        copyButton.textContent = 'حدد الخوارزمية وانسخها يدويًا';
+      }
+      setTimeout(() => {
+        if (!copyButton.disabled) copyButton.textContent = 'نسخ الـ Algorithm';
+      }, 1400);
+    });
+    update();
+  </script>
+</body>
+</html>
